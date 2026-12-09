@@ -1,0 +1,61 @@
+{
+ "contract": "agvmethod-contract",
+ "version": "1.0",
+ "units": {"time": "с", "share": "доля 0..1", "energy": "Вт·ч/ед.",
+           "speed": "м/с", "accel": "м/с²", "decel": "м/с²", "turn_rate": "рад/с", "chargers": "шт."},
+ "experiments": [
+  {
+   "exp_id": "base",
+   "series": "base",
+   "seed_policy": "independent",
+   "source": "пример: базовый сценарий, уровень R (сырые записи)",
+   "point": {"n_agv": 9, "chars": {"speed": 1.0, "accel": 0.5, "decel": 0.5, "turn_rate": 0.6}},
+   "actual_point": {"n_agv": 9, "chars": {"speed": 1.0, "accel": 0.5, "decel": 0.5, "turn_rate": 0.6, "chargers": 3}}
+  },
+  {
+   "exp_id": "chk-A",
+   "series": "check",
+   "seed_policy": "independent",
+   "source": "пример: проверочный прогон, уровень A (итоги репликаций, без записей)",
+   "point": {"n_agv": 5, "chars": {"speed": 1.9, "accel": 0.5, "decel": 3.0, "turn_rate": 2.9}},
+   "actual_point": {"n_agv": 5, "chars": {"speed": 1.9, "accel": 0.5, "decel": 3.0, "turn_rate": 2.9, "chargers": 3}}
+  },
+  {
+   "exp_id": "chk-P",
+   "series": "check",
+   "seed_policy": "independent",
+   "source": "пример: сводка точки, уровень P (среднее ± полуширина ДИ)",
+   "point": {"n_agv": 5, "chars": {"speed": 1.5, "accel": 0.5, "decel": 3.0, "turn_rate": 2.9}},
+   "actual_point": {"n_agv": 5, "chars": {"speed": 1.5, "accel": 0.5, "decel": 3.0, "turn_rate": 2.9, "chargers": 3}},
+   "notes": ["сводка рассчитана средой при нормативах 469/285 с"],
+   "summary": {
+    "level": "P",
+    "n_reps": 10,
+    "stats": {
+     "late_P": {"mean": 0.0, "hw": 0.0},
+     "late_S": {"mean": 0.0129, "hw": 0.0099},
+     "p95_P": {"mean": 268.0, "hw": 9.1},
+     "p95_S": {"mean": 239.5, "hw": 7.7}
+    },
+    "frac_ok": 1.0,
+    "late_max_applied": 0.05,
+    "max_backlog": {"P": 0.01, "S": 0.0},
+    "applied": {"norm_P_s": 469.0, "norm_S_s": 285.0, "late_max": 0.05}
+   }
+  }
+ ],
+ "optimization_runs": [
+  {
+   "run_id": "opt1",
+   "label": "Пример запуска оптимизатора",
+   "n_range": [4, 6],
+   "source": "пример",
+   "declared_best": {"n_agv": 5, "chars": {"speed": 1.9, "accel": 0.5, "decel": 3.0, "turn_rate": 2.9}},
+   "declared_objective": 5.33,
+   "evaluations": [
+    {"exp_id": "opt1#0", "iteration": 0},
+    {"exp_id": "opt1#1", "iteration": 1}
+   ]
+  }
+ ]
+}

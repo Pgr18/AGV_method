@@ -1,0 +1,250 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "agvmethod-contract 1.0: meta.json",
+ "type": "object",
+ "required": [
+  "contract",
+  "version",
+  "experiments"
+ ],
+ "properties": {
+  "contract": {
+   "const": "agvmethod-contract"
+  },
+  "version": {
+   "const": "1.0"
+  },
+  "units": {
+   "type": "object"
+  },
+  "experiments": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "exp_id",
+     "series",
+     "seed_policy",
+     "point",
+     "actual_point"
+    ],
+    "properties": {
+     "exp_id": {
+      "type": "string"
+     },
+     "series": {
+      "type": "string"
+     },
+     "seed_policy": {
+      "enum": [
+       "independent",
+       "crn",
+       "unknown"
+      ]
+     },
+     "source": {
+      "type": "string"
+     },
+     "point": {
+      "type": "object",
+      "required": [
+       "n_agv",
+       "chars"
+      ],
+      "properties": {
+       "n_agv": {
+        "type": "integer",
+        "minimum": 1
+       },
+       "chars": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "number"
+        },
+        "propertyNames": {
+         "enum": [
+          "speed",
+          "accel",
+          "decel",
+          "turn_rate",
+          "chargers"
+         ]
+        }
+       }
+      }
+     },
+     "actual_point": {
+      "type": "object",
+      "required": [
+       "n_agv",
+       "chars"
+      ],
+      "properties": {
+       "n_agv": {
+        "type": "integer",
+        "minimum": 1
+       },
+       "chars": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "number"
+        },
+        "propertyNames": {
+         "enum": [
+          "speed",
+          "accel",
+          "decel",
+          "turn_rate",
+          "chargers"
+         ]
+        }
+       }
+      }
+     },
+     "notes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "summary": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "level": {
+        "enum": [
+         "P",
+         "S"
+        ]
+       },
+       "n_reps": {
+        "type": "integer"
+       },
+       "stats": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "object",
+         "required": [
+          "mean"
+         ],
+         "properties": {
+          "mean": {
+           "type": "number"
+          },
+          "hw": {
+           "type": [
+            "number",
+            "null"
+           ]
+          }
+         }
+        }
+       },
+       "frac_ok": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "late_max_applied": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "max_backlog": {
+        "type": [
+         "object",
+         "null"
+        ]
+       },
+       "applied": {
+        "type": "object"
+       }
+      }
+     }
+    }
+   }
+  },
+  "optimization_runs": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "run_id",
+     "evaluations"
+    ],
+    "properties": {
+     "run_id": {
+      "type": "string"
+     },
+     "label": {
+      "type": "string"
+     },
+     "n_range": {
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "source": {
+      "type": "string"
+     },
+     "declared_best": {
+      "oneOf": [
+       {
+        "type": "object",
+        "required": [
+         "n_agv",
+         "chars"
+        ],
+        "properties": {
+         "n_agv": {
+          "type": "integer",
+          "minimum": 1
+         },
+         "chars": {
+          "type": "object",
+          "additionalProperties": {
+           "type": "number"
+          },
+          "propertyNames": {
+           "enum": [
+            "speed",
+            "accel",
+            "decel",
+            "turn_rate",
+            "chargers"
+           ]
+          }
+         }
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "declared_objective": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "evaluations": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "exp_id",
+        "iteration"
+       ]
+      }
+     }
+    }
+   }
+  }
+ }
+}

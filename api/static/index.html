@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>agvmethod — характеристики AGV</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f4f3f0; --surface: #fcfcfb; --surface-2: #f0efec; --border: #dddcd6;
+  --ink: #0b0b0b; --ink-2: #52514e; --ink-3: #7a7974;
+  --accent: #2a78d6; --accent-ink: #ffffff;
+  --s1: #2a78d6; --s2: #eb6834;
+  --ok: #0ca30c; --fail: #d03b3b; --und: #fab219; --warn: #ec835a; --nodata: #a8a7a1; --info: #c9c8c1; --req: #6250d6;
+  --ok-bg: #e9f6e9; --fail-bg: #fbeaea; --und-bg: #fef5e0; --warn-bg: #fdefe9; --req-bg: #efedfb;
+  --grid: #e6e5df;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121211; --surface: #1a1a19; --surface-2: #232321; --border: #383835;
+    --ink: #f0efec; --ink-2: #c3c2b7; --ink-3: #8f8e86;
+    --accent: #3987e5; --s1: #3987e5; --s2: #d95926;
+    --ok-bg: #16301a; --fail-bg: #3a1c1c; --und-bg: #3a2f12; --warn-bg: #3a2418; --req-bg: #24213d;
+    --info: #4a4a46; --grid: #2c2c2a; --req: #9085e9;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121211; --surface: #1a1a19; --surface-2: #232321; --border: #383835;
+  --ink: #f0efec; --ink-2: #c3c2b7; --ink-3: #8f8e86;
+  --accent: #3987e5; --s1: #3987e5; --s2: #d95926;
+  --ok-bg: #16301a; --fail-bg: #3a1c1c; --und-bg: #3a2f12; --warn-bg: #3a2418; --req-bg: #24213d;
+  --info: #4a4a46; --grid: #2c2c2a; --req: #9085e9;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif; }
+header { background: var(--surface); border-bottom: 1px solid var(--border); }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+header .wrap { display: flex; align-items: baseline; gap: 16px; padding-top: 14px; padding-bottom: 14px; flex-wrap: wrap; }
+header h1 { font-size: 18px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+header .sub { color: var(--ink-2); font-size: 14px; flex: 1; min-width: 200px; }
+header a { color: var(--accent); font-size: 14px; text-decoration: none; }
+main { padding: 20px 0 48px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+h2 { font-size: 15px; margin: 0 0 12px; font-weight: 650; }
+h2 .muted { font-weight: 400; }
+.muted { color: var(--ink-2); }
+.small { font-size: 13px; }
+.sources { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.src { position: relative; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; cursor: pointer; background: var(--surface); }
+.src:hover { border-color: var(--ink-3); }
+.src input { position: absolute; opacity: 0; }
+.src b { display: block; font-size: 14px; }
+.src span { display: block; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.src.sel { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+button { font: inherit; font-size: 14px; border-radius: 7px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--border); background: var(--surface-2); color: var(--ink); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+button:disabled { opacity: .55; cursor: default; }
+button.link { background: none; border: none; color: var(--accent); padding: 4px 0; }
+input[type=file] { font-size: 13px; color: var(--ink-2); max-width: 100%; }
+details summary { cursor: pointer; color: var(--ink-2); font-size: 14px; }
+textarea { width: 100%; min-height: 150px; font: 12.5px/1.4 var(--mono); background: var(--surface-2); color: var(--ink); border: 1px solid var(--border); border-radius: 6px; padding: 8px; }
+#status { font-size: 14px; color: var(--ink-2); min-height: 20px; }
+#status.err { color: var(--fail); }
+.spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -1px; margin-right: 6px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.hidden { display: none !important; }
+.tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.tile .k { font-size: 12.5px; color: var(--ink-2); }
+.tile .v { font-size: 26px; font-weight: 650; letter-spacing: -0.02em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.tile .v small { font-size: 14px; font-weight: 500; color: var(--ink-2); }
+.tile .d { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+.counts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; }
+.facts { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 14px; font-size: 13.5px; }
+.facts dt { color: var(--ink-2); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+td.basis { min-width: 320px; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font-weight: 600; color: var(--ink-2); font-size: 12.5px; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.req { font-weight: 600; }
+td.basis { color: var(--ink-2); font-size: 12.5px; }
+.badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; color: var(--ink); background: var(--surface-2); }
+.badge i { font-style: normal; display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; color: #fff; font-size: 10px; line-height: 1; }
+.b-ok { background: var(--ok-bg); } .b-ok i { background: var(--ok); }
+.b-fail { background: var(--fail-bg); } .b-fail i { background: var(--fail); }
+.b-undetermined { background: var(--und-bg); } .b-undetermined i { background: var(--und); color: #3a2a00; }
+.b-warn { background: var(--warn-bg); } .b-warn i { background: var(--warn); }
+.b-nodata i { background: var(--nodata); }
+.b-info i { background: var(--info); color: var(--ink); }
+.b-requirement { background: var(--req-bg); } .b-requirement i { background: var(--req); }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+.chip { font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--ink-2); cursor: pointer; }
+.chip.on { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.filters label { font-size: 13px; color: var(--ink-2); margin-left: 8px; display: inline-flex; gap: 5px; align-items: center; }
+.trace { display: flex; flex-direction: column; gap: 6px; }
+.entry { display: grid; grid-template-columns: 4px 64px minmax(0, 1fr); gap: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); overflow: hidden; }
+.entry .bar { background: var(--info); }
+.entry.c-ok .bar { background: var(--ok); } .entry.c-fail .bar { background: var(--fail); }
+.entry.c-undetermined .bar { background: var(--und); } .entry.c-warn .bar { background: var(--warn); }
+.entry.c-nodata .bar { background: var(--nodata); } .entry.c-requirement .bar { background: var(--req); }
+.entry .st { padding: 9px 0; font-size: 12px; color: var(--ink-2); }
+.entry .st b { display: block; font-size: 13px; color: var(--ink); }
+.entry .body { padding: 8px 12px 9px 0; min-width: 0; }
+.entry .rule { font-weight: 600; font-size: 13.5px; }
+.entry .inp { font-size: 12.5px; color: var(--ink-2); margin-top: 2px; overflow-wrap: anywhere; }
+.entry .ver { margin-top: 5px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 13.5px; }
+.chart-box { position: relative; }
+.chart-box svg { width: 100%; height: auto; display: block; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-2); margin-bottom: 6px; align-items: center; }
+.legend .sw { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+.legend .dash { display: inline-block; width: 16px; border-top: 2px dashed var(--ink-3); vertical-align: middle; margin-right: 5px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border); border-radius: 7px; padding: 7px 9px; font-size: 12.5px; box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap; }
+.tip b { font-variant-numeric: tabular-nums; }
+.dl { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13.5px; }
+.dl a { color: var(--accent); text-decoration: none; }
+.steps { margin: 6px 0 0; padding-left: 20px; color: var(--ink-2); font-size: 13.5px; }
+@media (max-width: 900px) {
+  .sources { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid2 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .wrap { padding: 0 16px; }
+  .entry { grid-template-columns: 4px 48px minmax(0, 1fr); }
+  .table-scroll { overflow-x: auto; }
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>agvmethod</h1>
+  <div class="sub">Методика определения технических характеристик складских AGV на основе имитационного моделирования · прототип интерфейса</div>
+  <a href="/docs" target="_blank" rel="noopener">API (OpenAPI)</a>
+</div></header>
+
+<main><div class="wrap">
+  <section class="card">
+    <h2>Данные и среда моделирования</h2>
+    <div class="sources" id="sources">
+      <label class="src sel"><input type="radio" name="src" value="logs" checked><b>Демонстрационные логи AnyLogic</b><span>демо: модель WH_AGV</span></label>
+      <label class="src"><input type="radio" name="src" value="reference"><b>Эталонная модель</b><span>встроенная ДСМ на Python, ≈ 6 с</span></label>
+      <label class="src"><input type="radio" name="src" value="contract"><b>Пакет контракта</b><span>zip из любой среды: meta.json, replications.csv, records.csv</span></label>
+      <label class="src"><input type="radio" name="src" value="manual"><b>Ручной режим</b><span>план прогонов → выполнить в AnyLogic → загрузить</span></label>
+    </div>
+    <div class="row hidden" id="fileRow">
+      <input type="file" id="file" accept=".zip">
+      <span class="small muted" id="fileHint"></span>
+      <button class="link" id="demoZip" type="button">скачать пример пакета (демонстрационные данные)</button>
+    </div>
+    <div class="row">
+      <button class="primary" id="runBtn" type="button">Выполнить методику</button>
+      <button id="confBtn" type="button">Conformance-тест</button>
+      <span id="status"></span>
+    </div>
+    <details style="margin-top:14px">
+      <summary>Параметры правил методики (значения по умолчанию)</summary>
+      <p class="small muted" style="margin:8px 0">Изменение параметров меняет решения; для воспроизведения демонстрационных результатов оставьте значения по умолчанию.</p>
+      <textarea id="cfg" spellcheck="false"></textarea>
+      <div class="row" style="margin-top:6px"><button class="link" id="cfgReset" type="button">вернуть значения по умолчанию</button></div>
+    </details>
+  </section>
+
+  <div id="results" class="hidden">
+    <div class="tiles" id="tiles"></div>
+    <div class="grid2">
+      <section class="card" id="chartCard">
+        <h2 id="chartTitle">Доля опозданий при переборе скорости <span class="muted">(этап 6.4)</span></h2>
+        <div class="legend" id="legend"></div>
+        <div class="chart-box" id="chart"></div>
+        <p class="small muted" style="margin:8px 0 0">Верхняя граница доверительного интервала доли опозданий по агрегату репликаций; точка допустима, если обе линии ниже порога и выполнен баланс потоков.</p>
+      </section>
+      <section class="card">
+        <h2>Решение</h2>
+        <dl class="facts" id="facts"></dl>
+      </section>
+    </div>
+    <section class="card">
+      <h2>Требования к AGV <span class="muted">(этап 8)</span></h2>
+      <div class="table-scroll"><table id="reqTable"></table></div>
+      <div class="dl" style="margin-top:12px" id="downloads"></div>
+    </section>
+    <section class="card">
+      <h2>Протокол решений по этапам</h2>
+      <div class="filters" id="filters"></div>
+      <div class="trace" id="trace"></div>
+    </section>
+  </div>
+
+  <section class="card hidden" id="planCard"></section>
+  <section class="card hidden" id="confCard"></section>
+</div></main>
+
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const nf = (x, d = 1) => x == null ? "—" : Number(x).toLocaleString("ru-RU", { maximumFractionDigits: d, minimumFractionDigits: 0 });
+const pct = (x, d = 1) => x == null ? "—" : (x * 100).toLocaleString("ru-RU", { maximumFractionDigits: d }) + " %";
+const CODE = {
+  ok: ["✓", "выполнено"], fail: ["✗", "не выполнено"], undetermined: ["?", "не определено"],
+  warn: ["!", "замечание"], nodata: ["–", "нет данных"], info: ["i", "сведения"], requirement: ["8", "требование"],
+};
+const badge = (code, text) => `<span class="badge b-${code}"><i>${CODE[code][0]}</i>${esc(text ?? CODE[code][1])}</span>`;
+const CHAR_RU = { speed: "скорость", accel: "ускорение", decel: "замедление", turn_rate: "скорость поворота", chargers: "зарядные станции" };
+const STAGE_RU = { "1": "Объект", "2": "Нормативы", "3": "Модель", "4": "Диапазоны", "5": "Оптимизация", "6": "Проверка", "7": "Верификация", "8": "Требования" };
+
+let defaults = {}, current = null, stageFilter = "all", decisiveOnly = false, chartSeries = "scan";
+
+function setStatus(html, err = false) { const s = $("#status"); s.innerHTML = html; s.className = err ? "err" : ""; }
+function busy(on, text) {
+  $("#runBtn").disabled = on; $("#confBtn").disabled = on;
+  if (on) setStatus(`<span class="spinner"></span>${esc(text)}`);
+}
+function source() { return document.querySelector("input[name=src]:checked").value; }
+
+function updateSource() {
+  document.querySelectorAll(".src").forEach((l) => l.classList.toggle("sel", l.querySelector("input").checked));
+  const s = source();
+  $("#fileRow").classList.toggle("hidden", !(s === "contract" || s === "manual"));
+  $("#fileHint").textContent = s === "contract" ? "без файла — демонстрационный пакет"
+    : "без файла — начало работы (план с нуля); далее — текущий пакет с выполненными прогонами";
+  $("#runBtn").textContent = s === "manual" ? "Получить план прогонов" : "Выполнить методику";
+}
+document.querySelectorAll("input[name=src]").forEach((r) => r.addEventListener("change", updateSource));
+
+async function api(path, form) {
+  const r = await fetch(path, form ? { method: "POST", body: form } : {});
+  const j = r.headers.get("content-type")?.includes("json") ? await r.json() : await r.text();
+  if (!r.ok) throw new Error(typeof j === "object" ? (Array.isArray(j.detail) ? j.detail.map((d) => d.msg).join("; ") : j.detail) : j);
+  return j;
+}
+function baseForm() {
+  const f = new FormData();
+  let cfg;
+  try { cfg = JSON.parse($("#cfg").value || "{}"); } catch (e) { throw new Error("параметры методики: некорректный JSON"); }
+  const diff = {};
+  for (const [k, v] of Object.entries(cfg)) if (JSON.stringify(v) !== JSON.stringify(defaults[k])) diff[k] = v;
+  if (Object.keys(diff).length) f.append("config", JSON.stringify(diff));
+  const file = $("#file").files[0];
+  if (file && (source() === "contract" || source() === "manual")) f.append("bundle", file);
+  return f;
+}
+
+async function run() {
+  const s = source();
+  $("#planCard").classList.add("hidden"); $("#confCard").classList.add("hidden");
+  try {
+    const f = baseForm();
+    if (s === "manual") { busy(true, "Расчёт плана прогонов…"); return showPlan(await api("/plan", f)); }
+    f.append("adapter", s === "logs" ? "anylogic-logs" : s);
+    if (s === "contract" && !f.has("bundle")) f.append("demo", "true");
+    busy(true, s === "reference" ? "Эталонная модель: оптимизация и проверочные прогоны…" : "Выполнение методики…");
+    let st = await api("/runs", f);
+    while (st.status === "queued" || st.status === "running") {
+      await new Promise((r) => setTimeout(r, 400));
+      st = await api(`/runs/${st.id}`);
+    }
+    if (st.status === "error") throw new Error(st.error);
+    const [tr, req] = await Promise.all([api(`/runs/${st.id}/trace`), api(`/runs/${st.id}/requirements`)]);
+    current = { run: st, trace: tr, req };
+    showResult();
+    setStatus(`Готово за ${nf(st.duration_s, 2)} с · ${esc(st.adapter_name || st.adapter)} · запуск ${esc(st.id)}`);
+  } catch (e) { setStatus("Ошибка: " + esc(e.message), true); }
+  finally { $("#runBtn").disabled = false; $("#confBtn").disabled = false; }
+}
+
+function showResult() {
+  const { run: st, trace, req } = current, sm = st.summary;
+  $("#results").classList.remove("hidden");
+  const c = sm.verdict_counts || {};
+  const speedReq = sm.scan_requirements && sm.scan_requirements.speed;
+  const pt = sm.point ? sm.point.chars : {};
+  $("#tiles").innerHTML = sm.found ? `
+    <div class="tile"><div class="k">Размер парка</div><div class="v">${sm.n_agv} <small>AGV</small></div><div class="d">${esc(sm.check_verdict.toLowerCase())}, устойчиво</div></div>
+    <div class="tile"><div class="k">Норматив T95, размещение</div><div class="v">${nf(sm.norms_stage2.P, 0)} <small>с</small></div><div class="d">этап 2, по базовому сценарию</div></div>
+    <div class="tile"><div class="k">Норматив T95, отгрузка</div><div class="v">${nf(sm.norms_stage2.S, 0)} <small>с</small></div><div class="d">этап 2, по базовому сценарию</div></div>
+    <div class="tile"><div class="k">Скорость</div><div class="v">${speedReq != null ? "≥ " + nf(speedReq, 2) : nf(pt.speed, 2)} <small>м/с</small></div><div class="d">${speedReq != null ? "требование по перебору 6.4" : "целевое значение"}</div></div>
+    <div class="tile"><div class="k">Записей протокола</div><div class="v">${sm.entries}</div><div class="counts">${["ok", "fail", "undetermined", "warn"].filter((k) => c[k]).map((k) => badge(k, c[k])).join("")}</div></div>`
+    : `<div class="tile" style="grid-column:1/-1"><div class="k">Итог</div><div class="v">Решение не найдено</div><div class="d">в пределах N базового сценария — см. протокол</div></div>`;
+  $("#reqTable").innerHTML = req.length ? "<tr><th>Параметр</th><th>Ед.</th><th>Цель</th><th>Требование</th><th>Основание</th></tr>" +
+    req.map((r) => `<tr><td>${esc(r.param)}</td><td>${esc(r.unit)}</td><td class="num">${esc(r.target)}</td><td class="req">${esc(r.requirement)}</td><td class="basis">${esc(r.basis)}</td></tr>`).join("")
+    : `<tr><td class="muted">Требования не сформированы.</td></tr>`;
+  const CH = (o) => Object.entries(o || {}).map(([k, v]) => `${CHAR_RU[k] || k} ${nf(v, 3)}`).join(", ");
+  $("#facts").innerHTML = sm.found ? `
+    <dt>Точка</dt><dd><b>N = ${sm.n_agv}</b>; ${esc(CH(sm.point.chars))}</dd>
+    <dt>Кандидат</dt><dd>${esc(sm.candidate_source)}</dd>
+    <dt>Проверка</dt><dd>${badge("ok", sm.check_verdict.toLowerCase())} ${esc(sm.check_source)}</dd>
+    <dt>Устойчивость</dt><dd>${Object.entries(sm.robust).map(([k, v]) => badge(v === true ? "ok" : v === false ? "fail" : "undetermined", CHAR_RU[k] || k)).join(" ")}</dd>
+    <dt>Нормативы</dt><dd>размещение ${nf(sm.norms_applied.P, 0)} с, отгрузка ${nf(sm.norms_applied.S, 0)} с (в проверке)</dd>
+    <dt>Минимальность</dt><dd>${esc(sm.minimality)}</dd>
+    <dt>Источник</dt><dd>${esc(st.source || "")}${st.adapter_name ? " · " + esc(st.adapter_name) : ""}</dd>` : "<dt>Итог</dt><dd>решение не найдено</dd>";
+  $("#downloads").innerHTML = `<a href="/runs/${st.id}/requirements?format=csv">требования .csv</a>
+    <a href="/runs/${st.id}/trace?format=text" target="_blank" rel="noopener">протокол .txt</a>
+    <a href="/runs/${st.id}/trace" target="_blank" rel="noopener">протокол JSON</a>`;
+  renderFilters(); renderTrace(); renderChart();
+}
+
+function renderFilters() {
+  const stages = [...new Set(current.trace.entries.map((e) => e.stage))].sort();
+  $("#filters").innerHTML = `<button class="chip ${stageFilter === "all" ? "on" : ""}" data-st="all">Все этапы</button>` +
+    stages.map((s) => `<button class="chip ${stageFilter === s ? "on" : ""}" data-st="${s}">${s} · ${STAGE_RU[s] || ""}</button>`).join("") +
+    `<label><input type="checkbox" id="decisive" ${decisiveOnly ? "checked" : ""}> без чувствительности и перебора</label>`;
+  document.querySelectorAll(".chip").forEach((b) => b.onclick = () => { stageFilter = b.dataset.st; renderFilters(); renderTrace(); });
+  $("#decisive").onchange = (e) => { decisiveOnly = e.target.checked; renderTrace(); };
+}
+
+function renderTrace() {
+  const list = current.trace.entries.filter((e) => (stageFilter === "all" || e.stage === stageFilter)
+    && !(decisiveOnly && e.data && (e.data.kind === "sensitivity" || e.data.kind === "scan")));
+  $("#trace").innerHTML = list.map((e) => `
+    <div class="entry c-${e.code}">
+      <div class="bar"></div>
+      <div class="st"><b>Этап ${esc(e.stage)}</b>${esc(e.rule_id || "")}</div>
+      <div class="body">
+        <div class="rule">${esc(e.rule_id ? e.rule.slice(e.rule_id.length).trim() : e.rule)}</div>
+        ${e.inputs ? `<div class="inp">${esc(e.inputs)}</div>` : ""}
+        <div class="ver">${badge(e.code)} <span>${esc(e.verdict)}</span></div>
+      </div>
+    </div>`).join("") || `<p class="muted small">Нет записей.</p>`;
+}
+
+function renderChart() {
+  const all = current.trace.chart || [];
+  const card = $("#chartCard");
+  if (!all.length) { card.classList.add("hidden"); return; }
+  card.classList.remove("hidden");
+  const seriesNames = all.map((s) => s.series);
+  if (!seriesNames.includes(chartSeries)) chartSeries = seriesNames[0];
+  const S = all.find((s) => s.series === chartSeries);
+  const limit = current.trace.limits.late_max_accept;
+  const flows = [["P", "размещение", "var(--s1)"], ["S", "отгрузка", "var(--s2)"]];
+  $("#chartTitle").innerHTML = `Доля опозданий при переборе: ${esc(CHAR_RU[S.char] || S.char)} <span class="muted">(этап 6.4)</span>`;
+  $("#legend").innerHTML = flows.map(([k, n, c]) => `<span><span class="sw" style="background:${c}"></span>${n}</span>`).join("") +
+    `<span><span class="dash"></span>порог ${pct(limit, 0)}</span>` +
+    (seriesNames.length > 1 ? `<span style="margin-left:auto">серия: ${seriesNames.map((n) => `<button class="chip ${n === chartSeries ? "on" : ""}" data-series="${n}">${n}</button>`).join(" ")}</span>` : "");
+  document.querySelectorAll("[data-series]").forEach((b) => b.onclick = () => { chartSeries = b.dataset.series; renderChart(); });
+
+  const pts = [...S.points].sort((a, b) => a.x - b.x);
+  const W = 560, H = 300, m = { l: 48, r: 16, t: 12, b: 62 };
+  const xs = pts.map((p) => p.x), x0 = Math.min(...xs), x1 = Math.max(...xs);
+  const ymaxRaw = Math.max(limit * 1.6, ...pts.flatMap((p) => flows.map(([k]) => p.late[k]?.upper ?? 0)));
+  const step = ymaxRaw > 0.4 ? 0.1 : ymaxRaw > 0.2 ? 0.05 : 0.02;
+  const ymax = Math.ceil(ymaxRaw / step) * step;
+  const X = (v) => m.l + (x1 === x0 ? 0.5 : (v - x0) / (x1 - x0)) * (W - m.l - m.r);
+  const Y = (v) => m.t + (1 - v / ymax) * (H - m.t - m.b);
+  let g = "";
+  for (let v = 0; v <= ymax + 1e-9; v += step) {
+    g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)" stroke-width="1"/>` +
+      `<text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--ink-3)">${Math.round(v * 100)} %</text>`;
+  }
+  pts.forEach((p) => {
+    g += `<text x="${X(p.x)}" y="${H - m.b + 18}" text-anchor="middle" font-size="11" fill="var(--ink-3)">${nf(p.x, 2)}</text>`;
+    const ok = p.accepted === true, no = p.accepted === false;
+    g += `<text x="${X(p.x)}" y="${H - m.b + 36}" text-anchor="middle" font-size="12" font-weight="700" fill="${ok ? "var(--ok)" : no ? "var(--fail)" : "var(--ink-3)"}">${ok ? "✓" : no ? "✗" : "?"}</text>`;
+  });
+  g += `<text x="${(m.l + W - m.r) / 2}" y="${H - 6}" text-anchor="middle" font-size="11.5" fill="var(--ink-2)">${esc(CHAR_RU[S.char] || S.char)}, м/с · ✓ допустимо, ✗ недопустимо</text>`;
+  g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(limit)}" y2="${Y(limit)}" stroke="var(--ink-3)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  flows.forEach(([k, , c]) => {
+    const pp = pts.filter((p) => p.late[k]?.upper != null);
+    g += `<polyline fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" points="${pp.map((p) => `${X(p.x)},${Y(p.late[k].upper)}`).join(" ")}"/>`;
+    pp.forEach((p) => g += `<circle cx="${X(p.x)}" cy="${Y(p.late[k].upper)}" r="4" fill="${c}" stroke="var(--surface)" stroke-width="2"/>`);
+  });
+  g += `<line id="xh" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" stroke="var(--ink-3)" stroke-width="1" visibility="hidden"/>`;
+  pts.forEach((p, i) => {
+    const half = pts.length > 1 ? (X(pts[Math.min(i + 1, pts.length - 1)].x) - X(pts[Math.max(i - 1, 0)].x)) / (i === 0 || i === pts.length - 1 ? 2 : 4) : 40;
+    g += `<rect data-i="${i}" x="${X(p.x) - Math.max(half, 12)}" y="${m.t}" width="${2 * Math.max(half, 12)}" height="${H - m.t - m.b}" fill="transparent"/>`;
+  });
+  $("#chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Доля опозданий по значению характеристики">${g}</svg><div class="tip hidden" id="tip"></div>`;
+  const tip = $("#tip"), xh = $("#xh");
+  document.querySelectorAll("#chart rect[data-i]").forEach((r) => {
+    r.onmouseenter = () => {
+      const p = pts[+r.dataset.i];
+      xh.setAttribute("x1", X(p.x)); xh.setAttribute("x2", X(p.x)); xh.setAttribute("visibility", "visible");
+      tip.innerHTML = `<div>${esc(CHAR_RU[S.char] || S.char)} = <b>${nf(p.x, 3)}</b> м/с, N = ${p.point.n_agv}</div>` +
+        flows.map(([k, n]) => `<div>${n}: <b>${pct(p.late[k]?.mean)}</b> (верх. ${pct(p.late[k]?.upper)})</div>`).join("") +
+        `<div style="margin-top:3px">${badge(p.accepted === true ? "ok" : p.accepted === false ? "fail" : "undetermined", p.accepted === true ? "допустимо" : p.accepted === false ? "недопустимо" : "не определено")}</div>`;
+      tip.classList.remove("hidden");
+      const box = $("#chart").getBoundingClientRect(), px = X(p.x) / W * box.width;
+      tip.style.left = Math.min(Math.max(px + 12, 0), box.width - tip.offsetWidth) + "px";
+      tip.style.top = "8px";
+      if (px + 12 + tip.offsetWidth > box.width) tip.style.left = Math.max(px - tip.offsetWidth - 12, 0) + "px";
+    };
+    r.onmouseleave = () => { tip.classList.add("hidden"); xh.setAttribute("visibility", "hidden"); };
+  });
+}
+
+function showPlan(p) {
+  busy(false); $("#results").classList.add("hidden");
+  const card = $("#planCard"); card.classList.remove("hidden");
+  const rows = p.requests.map((r) => `<tr><td>${esc(r.series)}</td><td class="num">${r.n_agv}</td>` +
+    ["speed", "accel", "decel", "turn_rate"].map((c) => `<td class="num">${nf(r.chars[c], 3)}</td>`).join("") +
+    `<td class="num">${r.n_reps}</td><td>${esc(r.seed_policy)}</td></tr>`).join("");
+  const blob = URL.createObjectURL(new Blob([p.csv], { type: "text/csv" }));
+  card.innerHTML = `<h2>Ручной режим: план прогонов <span class="muted">(прогоны запускаются вручную в среде моделирования)</span></h2>
+    <p style="margin:0 0 10px">${p.complete ? badge("ok", "методика выполнена") + " Решение получено; прогоны ниже не обязательны (дополнят чувствительность)."
+      : badge("undetermined", "нужны прогоны") + ` Алгоритм остановлен: ${esc(p.stopped)}.`} В пакете экспериментов: ${p.experiments_in_bundle}.</p>
+    ${p.requests.length ? `<div class="table-scroll"><table><tr><th>Серия</th><th>N</th><th>V, м/с</th><th>a, м/с²</th><th>d, м/с²</th><th>ω, рад/с</th><th>Репл.</th><th>Случ. числа</th></tr>${rows}</table></div>
+    <div class="dl" style="margin-top:10px"><a href="${blob}" download="plan.csv">план .csv</a></div>` : ""}
+    <ol class="steps"><li>Выполните прогоны плана в среде моделирования (вручную, по одной точке).</li>
+    <li>Добавьте результаты в пакет контракта (meta.json, replications.csv, records.csv) и запакуйте в zip.</li>
+    <li>Загрузите пакет и нажмите «Получить план прогонов» снова — до сообщения «методика выполнена».</li></ol>`;
+  if (p.complete && p.result) {
+    current = { run: { id: "", summary: p.result.summary }, trace: { entries: p.result.trace, chart: p.result.chart, limits: p.result.limits }, req: p.result.requirements };
+    showResult(); $("#downloads").innerHTML = "";
+  }
+  setStatus(p.complete ? "Методика выполнена по загруженному пакету" : `Нужно прогонов: ${p.requests.length}`);
+}
+
+async function runConformance() {
+  $("#planCard").classList.add("hidden");
+  try {
+    const f = baseForm();
+    if (source() !== "contract" && source() !== "manual") f.delete("bundle");
+    busy(true, "Conformance-тест: эталонная модель, 4 серии…");
+    const c = await api("/conformance", f);
+    const card = $("#confCard"); card.classList.remove("hidden");
+    const code = (s) => s === "эквивалентно" ? "ok" : s === "различается" ? "fail" : "undetermined";
+    card.innerHTML = `<h2>Conformance-тест: взаимозаменяемость сред <span class="muted">(нормативы спецификации: P ${c.norms.P} с, S ${c.norms.S} с)</span></h2>` +
+      c.series.map((s) => `<h3 style="font-size:14px;margin:16px 0 6px">A — ${esc(s.a)} (${s.n_a} репл.); B — ${esc(s.b)} (${s.n_b} репл.)</h3>
+      <div class="table-scroll"><table><tr><th>Показатель</th><th>A</th><th>B</th><th>Допуск ±</th><th>90 % ДИ разности</th><th>p (TOST)</th><th>Вердикт</th><th>Нужно репл.</th></tr>
+      ${s.rows.map((r) => `<tr><td>${esc(r.metric)}</td><td class="num">${nf(r.mean_a, 4)}</td><td class="num">${nf(r.mean_b, 4)}</td><td class="num">${nf(r.margin, 3)}</td>
+        <td class="num">[${nf(r.ci[0], 3)}; ${nf(r.ci[1], 3)}]</td><td class="num">${nf(r.p_tost, 3)}</td><td>${badge(code(r.status), r.status)}</td><td class="num">${r.n_needed}</td></tr>`).join("")}</table></div>
+      <p style="margin:8px 0 0">${badge(code(s.verdict), s.verdict)} <span class="muted small">${esc(s.verdict_text)}</span></p>`).join("");
+    setStatus("Conformance-тест выполнен");
+    card.scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) { setStatus("Ошибка: " + esc(e.message), true); }
+  finally { $("#runBtn").disabled = false; $("#confBtn").disabled = false; }
+}
+
+$("#runBtn").onclick = run;
+$("#confBtn").onclick = runConformance;
+$("#demoZip").onclick = () => { location.href = "/demo/contract.zip"; };
+$("#cfgReset").onclick = () => { $("#cfg").value = JSON.stringify(defaults, null, 1); };
+api("/config").then((d) => { defaults = d; $("#cfg").value = JSON.stringify(d, null, 1); }).catch(() => {});
+updateSource();
+</script>
+</body>
+</html>
